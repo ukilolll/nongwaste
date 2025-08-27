@@ -1,1 +1,3 @@
-config
+config/.env
+config/firebase_key.json
+config/google_storage_key.json
