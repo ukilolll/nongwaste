@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Trash Verification</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .trash-card {
+      background: white;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 10px 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .trash-card img {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+    .trash-info {
+      flex: 1;
+    }
+    button {
+      margin: 5px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .verify-btn { background: #4CAF50; color: white; }
+    .delete-btn { background: #f44336; color: white; }
+  </style>
+</head>
+<body>
+  <h1>Admin Trash Verification</h1>
+  <div id="trash-list"></div>
+
+  <script>
+    // const API_HOST = "https://bot.ukilolll.com" 
+    // const API_PATH = "/admin/clean";
+
+    const API_HOST = "http://localhost:3000" 
+    const API_PATH = "/admin/clean";
+    async function fetchData() {
+    const res = await fetch(API_HOST+API_PATH);
+    const data = await res.json();
+    
+    const locations = data.locations;
+    const cleanUps = data.clean_ups;
+    
+    const trashList = document.getElementById("trash-list");
+    trashList.innerHTML = "";
+
+    for (const [cu_id, cu] of Object.entries(cleanUps)){
+        // Match cleanup with its location via location_id
+        const loc = locations.find(location => cu.location_id === location.id) || null;
+
+        const card = document.createElement("div");
+        card.className = "trash-card";
+
+        // Build before/after HTML
+        let beforeAfterHTML = `<div style="display: flex; gap: 10px;">`;
+
+        if (loc) {
+            beforeAfterHTML += `
+            <div>
+                <p><strong>Before</strong></p>
+                <img src="${loc.image}" alt="Before Image">
+            </div>`;
+        } else {
+            beforeAfterHTML += `
+            <div>
+                <p><strong>Before</strong></p>
+                <p style="color: gray;">No before image</p>
+            </div>`;
+        }
+
+        if (cu.image) {
+            beforeAfterHTML += `
+            <div>
+                <p><strong>After</strong></p>
+                <img src="${cu.image}" alt="After Image">
+            </div>`;
+        } else {
+            beforeAfterHTML += `
+            <div>
+                <p><strong>After</strong></p>
+                <p style="color: gray;">No after image</p>
+            </div>`;
+        }
+
+        beforeAfterHTML += `</div>`; // close flex container
+
+        card.innerHTML = `
+            ${beforeAfterHTML}
+            <div class="trash-info">
+                <p><strong>Location ID:</strong> ${loc ? loc.id : 'N/A'}</p>
+                <p><strong>Description:</strong> ${loc ? loc.description : 'N/A'}</p>
+                <p><strong>Lat:</strong> ${loc ? loc.location.lat : 'N/A'}</p>
+                <p><strong>Lng:</strong> ${loc ? loc.location.lng : 'N/A'}</p>
+                <button class="verify-btn" onclick="verify(${cu.location_id},${cu.id})">Verify</button>
+            </div>
+        `;
+        trashList.appendChild(card);
+    };
+  }
+
+    async function verify(location, cleanUpId) {
+    const res = await fetch(API_HOST+API_PATH, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ location_id:location, clean_up_id: cleanUpId })
+    });
+    if (res.ok) {
+        alert("Deleted successfully");
+        fetchData();
+    } else {
+        alert("Failed to delete");
+    }
+    }
+fetchData();
+</script>
+
+
+</body>
+</html>

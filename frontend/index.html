@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>nong waste</title>
+    <meta charset="UTF-8">
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA_I7rFpjQj_H7JUsPigkMraLE43uc-IXI&callback=initMap"
+    async defer></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script v="1.0.1">
+  async function initMap() {
+      const firebaseConfig = {
+        databaseURL: "https://line-bot-83c12-default-rtdb.asia-southeast1.firebasedatabase.app",
+      };
+      firebase.initializeApp(firebaseConfig);
+      const database = firebase.database();
+
+      const usersRef = database.ref('locations');
+      const locations = [];
+      try {
+
+      let dataSnapshot = await usersRef.orderByChild('delete_at').equalTo(false).once("value");
+
+      if (dataSnapshot.exists()) {
+        let data = dataSnapshot.val(); // Get plain object
+        console.log(data)
+        for (const key in data) {
+          if (Object.prototype.hasOwnProperty.call(data, key)) {
+            let map_data = data[key];
+            // Extract location fields and flatten them
+            map_data["name"] = key
+            let temp = map_data["location"] || {};
+            delete map_data["location"];
+            map_data["lat"] = temp["lat"] || null;
+            map_data["lng"] = temp["lng"] || null;
+            // Add id key for reference
+            map_data["id"] = key;
+            locations.push(map_data);
+          }
+        }
+      }
+
+      }
+      catch (error) {
+        console.log(error)
+      }
+
+      const map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 13.736717, lng: 100.523186 }, 
+        zoom: 6.5,
+        gestureHandling: "greedy", // allow easy one-finger pan/zoom
+        mapTypeControl: false, // hide desktop-only controls
+        streetViewControl: false,
+        fullscreenControl: false,
+      });
+
+      locations.forEach((loc) => {
+        const marker = new google.maps.Marker({
+          position: { lat: loc.lat, lng: loc.lng },
+          map,
+          title: loc.name,
+          icon: {
+          scaledSize: new google.maps.Size(48, 48),
+        }
+        });
+
+      const content = `
+        <style>
+          .info-card {
+            max-width: 240px;
+            font-family: Arial, sans-serif;
+            color: #333;
+          }
+          .info-card h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #2c3e50;
+          }
+          .info-card img {
+            width: 100%;
+            margin: 8px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+          }
+          .info-card p {
+            margin: 6px 0;
+            font-size: 13px;
+            line-height: 1.4;
+          }
+          .info-card label {
+            display: inline-block;
+            margin: 8px 0 4px 0;
+            font-size: 12px;
+            color: #555;
+            cursor: pointer;
+          }
+          .info-card input[type="file"] {
+            font-size: 12px;
+          }
+          .info-card button {
+            margin-top: 10px;
+            width: 100%;
+            padding: 8px;
+            border: none;
+            background: #27ae60;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+          }
+          .info-card button:hover {
+            background: #219150;
+          }
+
+          /* 📱 Mobile responsive */
+          @media (max-width: 600px) {
+            .info-card {
+              max-width: 90vw;
+              font-size: 14px;
+            }
+            .info-card h3 {
+              font-size: 18px;
+            }
+            .info-card p {
+              font-size: 14px;
+            }
+            .info-card img {
+              max-height: 200px;
+            }
+            .info-card button {
+              font-size: 16px;
+              padding: 12px;
+            }
+          }
+        </style>
+
+        <div class="info-card">
+          <h3>${loc.name}</h3>
+          <img src="${loc.image}">
+          <p>${loc.description}</p>
+          
+          <label for="img-${loc.id}">Upload Image:</label><br>
+          <input type="file" id="img-${loc.id}" accept="image/*">
+          
+          <button onclick="markClean('${loc.id}')">${"ส่งรูปการทำความสะอาด"}</button>
+        </div>
+      `;
+
+        const infoWindow = new google.maps.InfoWindow({
+          content: content,
+        });
+
+        marker.addListener("click", () => {
+          infoWindow.open(map, marker);
+        });
+      });
+    }
+
+    async function markClean(id) {
+      const fileInput = document.getElementById(`img-${id}`);
+      const file = fileInput.files[0];
+
+      if (!file) {
+        alert("Please upload an image first!");
+        return;
+      }
+
+      if (!file.type.startsWith("image/")) {
+        alert("Please upload a valid image file (jpg, png, etc.)!");
+        return;
+      }
+
+      if (!file) {
+        alert("Please upload an image first!");
+        return;
+      }
+
+      // Prepare FormData to send file + ID to server
+      const formData = new FormData();
+      formData.append("location_id", id);
+      formData.append("image", file);
+
+      try {
+        const res = await fetch("https://bot.ukilolll.com/clean", {
+          method: "POST",
+          body: formData
+        });
+
+        if (res.ok) {
+          alert("Waste marked as cleaned!");
+        } else {
+          alert("Failed to mark as cleaned.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Error sending request.");
+      }
+    }
+    </script>
+    <style>
+      #map { height: 100vh; width: 100%; }
+      button {
+        background: green;
+        color: white;
+        padding: 5px 10px;
+        border: none;
+        cursor: pointer;
+        border-radius: 5px;
+      }
+      button:hover {
+        background: darkgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+  </body>
+</html>
