@@ -171,9 +171,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    # from service.store import DataBase
-    # from datetime import datetime, timezone
-    # now_utc = datetime.now(timezone.utc)
-    # timestamp = now_utc.isoformat(timespec='milliseconds') + 'Z' # Add 'Z' for UTC
-    # db = DataBase()
-    # db.ref.child("clean_ups").child("-OXNjzhZRX7eGfcs6qfy").child("delete_at").set(timestamp)
