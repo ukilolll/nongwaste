@@ -7,13 +7,13 @@ first create folder config that hava these files
 
 ![](/test/readme_image/image1.png)
 
-then add these variables .env 
+then add these variables in .env 
 
 ![](/test/readme_image/image2.png)
 
 
-## Project Setup
+## Run Project
 
 ```sh
-npm install
+python main.py
 ```
